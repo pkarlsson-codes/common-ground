@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using CommonGround.API.Clients;
 using CommonGround.API.Contracts.Identity.Requests;
 using CommonGround.Management.Gateway.Configuration;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 
 namespace CommonGround.Management.Gateway.Services;
@@ -10,10 +11,12 @@ namespace CommonGround.Management.Gateway.Services;
 /// <summary>
 /// Factory for creating OpenID Connect event handlers used by the gateway.
 /// </summary>
-public sealed class OidcEventsFactory(
+public sealed partial class OidcEventsFactory(
     ITokenStore tokenStore,
     IHostEnvironment env,
-    IUsersApiClient usersApiClient)
+    IUsersApiClient usersApiClient,
+    IConfiguration configuration,
+    ILogger<OidcEventsFactory> logger)
 {
     /// <summary>
     /// Creates the <see cref="OpenIdConnectEvents"/> configured for the gateway.
@@ -41,6 +44,7 @@ public sealed class OidcEventsFactory(
                 context.ProtocolMessage.ClientId = context.Options.ClientId;
                 return Task.CompletedTask;
             },
+            OnRemoteFailure = HandleRemoteFailureAsync,
         };
     }
 
@@ -68,6 +72,20 @@ public sealed class OidcEventsFactory(
         }
 
         return false;
+    }
+
+    [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "Sign-in callback failed; redirecting to the home page")]
+    private static partial void LogCallbackFailed(ILogger logger, Exception? exception);
+
+    // A callback can fail in a normal sign-up: after the emailed link signs the user in from a second tab, the
+    // first tab posts its own callback, and a slow sign-up outlives the correlation cookie. So the browser goes
+    // to the home page, which shows the app to a signed-in user and the sign-in button to anyone else.
+    private Task HandleRemoteFailureAsync(RemoteFailureContext ctx)
+    {
+        LogCallbackFailed(logger, ctx.Failure);
+        ctx.Response.Redirect(configuration["Authentication:OIDC:PostLoginRedirect"] ?? "/");
+        ctx.HandleResponse();
+        return Task.CompletedTask;
     }
 
     private async Task HandleTokenValidatedAsync(TokenValidatedContext ctx)

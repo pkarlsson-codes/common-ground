@@ -50,6 +50,11 @@ public static class AuthenticationServiceCollectionExtensions
                 options.CallbackPath = "/auth/callback";
                 options.GetClaimsFromUserInfoEndpoint = true;
 
+                // Time allowed between starting a sign-in and the callback. A sign-up includes waiting for the
+                // verification email, so the 15-minute defaults of both cookies are too short.
+                options.RemoteAuthenticationTimeout = TimeSpan.FromHours(1);
+                options.ProtocolValidator.NonceLifetime = TimeSpan.FromHours(1);
+
                 // Keep the provider's claim names ("email", "name", "sub"): the gateway reads them by those names.
                 // Mapped, "email" would arrive as ClaimTypes.Email and users would be registered without one.
                 options.MapInboundClaims = false;

@@ -11,10 +11,12 @@
   "loginWithEmailAllowed": true,
   "resetPasswordAllowed": true,
   "accessTokenLifespan": 900,
+  "accessCodeLifespanLogin": 3600,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "attributes": {
-    "clientOfflineSessionMaxLifespan": "0"
+    "clientOfflineSessionMaxLifespan": "0",
+    "actionTokenGeneratedByUserLifespan.verify-email": "3600"
   },
   "internationalizationEnabled": false,
   "webAuthnPolicyRpEntityName": "CommonGround",
@@ -217,7 +219,8 @@
           }
         }
       ],
-      "rootUrl": "https://${DOMAIN}"
+      "rootUrl": "https://${DOMAIN}",
+      "baseUrl": "https://${DOMAIN}/"
     }
   ],
   "identityProviders": [],
